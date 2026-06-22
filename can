@@ -1,0 +1,55 @@
+#include <SPI.h>
+#include <mcp_can.h>
+
+#define CAN_CS_PIN 10
+
+MCP_CAN CAN(CAN_CS_PIN);
+
+unsigned long previousMillis = 0;
+
+void setup() {
+  Serial.begin(115200);
+
+  while (CAN.begin(MCP_ANY, CAN_500KBPS, MCP_8MHZ) != CAN_OK) {
+    Serial.println("CAN BUS Init Failed");
+    delay(100);
+  }
+
+  Serial.println("CAN BUS Init OK!");
+  CAN.setMode(MCP_NORMAL);
+}
+
+void loop() {
+
+  // Send message every 1 second
+  if (millis() - previousMillis >= 1000) {
+    previousMillis = millis();
+
+    byte txData[8] = {'H', 'E', 'L', 'L', 'O', 'C', 'A', 'N'};
+
+    if (CAN.sendMsgBuf(0x100, 0, 8, txData) == CAN_OK) {
+      Serial.println("Message Sent");
+    } else {
+      Serial.println("Send Failed");
+    }
+  }
+
+  // Receive message
+  if (CAN.checkReceive() == CAN_MSGAVAIL) {
+
+    unsigned long rxId;
+    unsigned char len = 0;
+    unsigned char rxBuf[8];
+
+    CAN.readMsgBuf(&rxId, &len, rxBuf);
+
+    Serial.print("Received ID: 0x");
+    Serial.println(rxId, HEX);
+
+    Serial.print("Data: ");
+    for (byte i = 0; i < len; i++) {
+      Serial.write(rxBuf[i]);
+    }
+    Serial.println();
+  }
+}
